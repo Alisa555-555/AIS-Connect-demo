@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIS Connect Prototype (Copy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  /* Layout idea: a phone-width student app and a wider E-board scoreboard share one navy bar; gold marks the one thing to do next. */
+  --navy: #081E3F;
+  --navy-2: #12305C;
+  --gold: #B6862C;
+  --gold-soft: #F4E9CF;
+  --ink: #0E1B33;
+  --ink-2: #4A5872;
+  --ink-3: #6F7B90;
+  --bg: #F3F1EB;
+  --card: #FFFFFF;
+  --line: #E0DCD1;
+  --good: #1E7A46;
+  --good-soft: #E3F2E8;
+  --s1: #2F6BC4;
+  --s2: #B07A12;
+  --display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: 0.2px; text-wrap: balance; line-height: 1.1; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.bar { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 5; }
+.bar-in { max-width: 1040px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: 0.5px; }
+.brand span { color: #E8B84A; }
+.proto { font-size: 12px; font-weight: 500; border: 1px solid rgba(255,255,255,.4); border-radius: 20px; padding: 2px 10px; color: #DCE4F0; }
+.seg { margin-left: auto; display: flex; background: var(--navy-2); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; color: #DCE4F0; padding: 7px 14px; border-radius: 8px; font-weight: 500; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: #E8B84A; color: var(--navy); font-weight: 600; }
+
+main { max-width: 480px; margin: 0 auto; padding: 16px 16px 96px; display: flex; flex-direction: column; gap: 14px; }
+main.wide { max-width: 1040px; padding-bottom: 40px; }
+.view { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card.accent { border-color: var(--gold); box-shadow: inset 4px 0 0 var(--gold); }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-3); }
+.h-xl { font-size: 34px; }
+.h-lg { font-size: 26px; }
+.h-md { font-size: 21px; }
+.muted { color: var(--ink-2); }
+.tiny { font-size: 13px; color: var(--ink-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 20px; background: #EEF1F6; color: var(--ink-2); }
+.chip.gold { background: var(--gold-soft); color: #5E4208; }
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.navy { background: var(--navy); color: #fff; }
+.btn { border: 0; background: var(--navy); color: #fff; font-weight: 600; padding: 12px 16px; border-radius: 10px; font-size: 16px; }
+.btn.gold { background: #E8B84A; color: var(--navy); }
+.btn.ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--navy); }
+.btn.small { padding: 7px 12px; font-size: 14px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+
+.ps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.p { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.p .name { font-family: var(--display); font-weight: 700; font-size: 24px; }
+.p .state { font-size: 13px; color: var(--ink-2); }
+.p.done { background: var(--good-soft); border-color: #BFE0CB; }
+.p.done .state { color: var(--good); font-weight: 600; }
+.meter { height: 6px; background: #E8EBF1; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.meter i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
+.steps3 { display: grid; gap: 8px; }
+.step3 { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: baseline; }
+.step3 b { font-family: var(--display); font-size: 20px; color: var(--gold); font-weight: 700; }
+.avatars { display: flex; gap: 6px; }
+.av { width: 34px; height: 34px; border-radius: 50%; background: var(--navy-2); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.av.me { background: #E8B84A; color: var(--navy); }
+
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button { border: 1.5px solid var(--line); background: var(--card); border-radius: 20px; padding: 6px 12px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.filters button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ev { display: grid; grid-template-columns: 58px 1fr; gap: 12px; }
+.ev .date { background: var(--navy); color: #fff; border-radius: 10px; text-align: center; padding: 8px 4px; align-self: start; }
+.ev .date b { display: block; font-family: var(--display); font-size: 26px; line-height: 1; }
+.ev .date span { font-size: 12px; letter-spacing: .8px; text-transform: uppercase; }
+.ev.today .date { background: #E8B84A; color: var(--navy); }
+.ev h3 { font-size: 21px; }
+.ev .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.divider { text-align: center; font-size: 13px; color: var(--ink-3); padding: 2px 0; }
+
+.qr { width: 168px; height: 168px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; align-self: center; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.field input, .field select { font: inherit; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+.consent { font-size: 13px; color: var(--ink-2); background: #F7F5EF; border-radius: 10px; padding: 10px 12px; }
+.success { background: var(--good-soft); border: 1px solid #BFE0CB; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.success .h-lg { color: var(--good); }
+.stars { display: flex; gap: 6px; }
+.stars button { width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-weight: 600; }
+.stars button[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+.opt button { border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 500; }
+.opt button[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+.banner { background: var(--gold-soft); color: #5E4208; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+.alum { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
+.alum .logo { width: 44px; height: 44px; border-radius: 10px; background: var(--navy-2); color: #fff; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 18px; }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); z-index: 5; }
+.tabs-in { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+.tabs a { text-decoration: none; color: var(--ink-3); font-size: 13px; font-weight: 500; text-align: center; padding: 10px 4px 12px; border-top: 3px solid transparent; }
+.tabs a[aria-current="page"] { color: var(--navy); font-weight: 600; border-top-color: var(--gold); }
+.tabs a.cta { color: var(--navy); font-weight: 600; }
+
+.live { background: var(--navy); color: #fff; border-radius: 14px; padding: 14px 16px; display: flex; gap: 4px 18px; align-items: center; flex-wrap: wrap; }
+.live span { white-space: nowrap; }
+.live .dot { width: 10px; height: 10px; border-radius: 50%; background: #5EDC8A; flex: none; }
+.live b { font-family: var(--display); font-size: 30px; font-weight: 700; margin-right: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile .num { font-family: var(--display); font-weight: 700; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .lab { font-size: 14px; font-weight: 600; }
+.tile .sub { font-size: 13px; color: var(--ink-3); }
+.tile.flash { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.grid2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 820px) { .grid2 { grid-template-columns: 1.35fr 1fr; } }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; }
+.tip { position: absolute; pointer-events: none; background: var(--navy); color: #fff; font-size: 13px; line-height: 1.35; padding: 8px 10px; border-radius: 8px; max-width: 220px; z-index: 3; }
+.hb { display: grid; grid-template-columns: 112px 1fr 44px; gap: 10px; align-items: center; font-size: 14px; }
+.hb .track { height: 18px; }
+.hb .fill { height: 18px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb .val { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.hbs { display: grid; gap: 8px; }
+.ask { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ask:first-of-type { border-top: 0; }
+.ask .who { font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12px; letter-spacing: .8px; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td:first-child, th:first-child { white-space: normal; min-width: 190px; }
+.toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 24px; font-size: 14px; font-weight: 500; z-index: 9; }
+@media (prefers-reduced-motion: no-preference) { .tile, .btn, .seg button { transition: background-color .15s, box-shadow .3s, border-color .3s; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand">AIS <span>Connect</span></div>
+    <div class="proto">Prototype · sample data</div>
+    <div class="seg" role="group" aria-label="Choose a view">
+      <button type="button" id="seg-student" aria-pressed="true">Student</button>
+      <button type="button" id="seg-eboard" aria-pressed="false">E-board</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="view" id="v-home">
+    <div>
+      <p class="eyebrow">Tuesday, February 9 · Sprint 1</p>
+      <h1 class="h-xl">Hi Alex. You are four weeks into Build Season.</h1>
+    </div>
+    <div class="chips">
+      <span class="chip good">Member · verified</span>
+      <span class="chip">Squad 3</span>
+      <span class="chip" id="home-visits">6 visits</span>
+    </div>
+
+    <div class="card accent">
+      <p class="eyebrow">Tonight</p>
+      <h2 class="h-lg">SQL for business questions, part 2</h2>
+      <p class="muted">Tuesday workshop · Beginner · Room to be announced</p>
+      <div class="row"><a class="btn gold" href="#check-in" style="text-decoration:none">Check in</a><span class="tiny">Takes about 20 seconds</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2 class="h-md">Your four Ps</h2><span class="chip gold">1 of 4 done</span></div>
+      <div class="ps">
+        <div class="p"><span class="name">Paper</span><span class="state">Resume review booked for Feb 23</span></div>
+        <div class="p done"><span class="name">Profile</span><span class="state">Done · LinkedIn audited Feb 4</span></div>
+        <div class="p"><span class="name">Project</span><span class="state">2 of 6 pieces finished</span><div class="meter"><i style="width:33%"></i></div></div>
+        <div class="p"><span class="name">People</span><span class="state">Squad 3 · 1 speaker huddle</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="h-md">Then what?</h2>
+      <p class="tiny">From last Thursday's session</p>
+      <div class="steps3">
+        <div class="step3"><b>Do</b><span>Add a headline and three skills to your LinkedIn (10 minutes)</span></div>
+        <div class="step3"><b>Come</b><span>Tonight: SQL part 2. You will use last week's table.</span></div>
+        <div class="step3"><b>Bring</b><span>Your squad, or one friend from class</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2 class="h-md">Squad 3</h2><span class="tiny">Lead: Sam (sample)</span></div>
+      <div class="avatars" aria-label="Five squad members"><span class="av me">AL</span><span class="av">SM</span><span class="av">RK</span><span class="av">JT</span><span class="av">NP</span></div>
+      <p class="muted">4 of 5 checked in last Tuesday. Demo Night is Thursday, April 8.</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-events" hidden>
+    <div>
+      <p class="eyebrow">Spring 2027</p>
+      <h1 class="h-xl">Everything AIS is running</h1>
+    </div>
+    <div class="filters" id="ev-filters" role="group" aria-label="Filter events"></div>
+    <div id="ev-list" class="view"></div>
+    <p class="tiny">Sample schedule for the demo. Times and rooms would come from the real calendar.</p>
+  </section>
+
+  <section class="view" id="v-check-in" hidden>
+    <div>
+      <p class="eyebrow">Tonight · SQL for business questions, part 2</p>
+      <h1 class="h-xl">Check in</h1>
+    </div>
+    <div id="ci-body" class="view"></div>
+    <p class="tiny">Demo only. Nothing typed here is saved or sent anywhere.</p>
+  </section>
+
+  <section class="view" id="v-network" hidden>
+    <div>
+      <p class="eyebrow">Later phase · preview</p>
+      <h1 class="h-xl">Alumni and mentors</h1>
+    </div>
+    <div class="banner">Every profile below is invented for the demo. Real profiles would be opt-in, verified, and shown only after the alum agrees.</div>
+    <div class="filters" id="nw-filters" role="group" aria-label="Filter by career area"></div>
+    <div id="nw-list" class="view"></div>
+  </section>
+
+  <section class="view" id="v-eboard" hidden>
+    <div class="row between">
+      <div>
+        <p class="eyebrow">E-board scoreboard · season to date</p>
+        <h1 class="h-xl">Who came, who came back, who to ask</h1>
+      </div>
+      <span class="chip gold">Sample data</span>
+    </div>
+    <div class="live" id="live"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="row between"><h2 class="h-md">Check-ins by event</h2><div class="legend"><span><i style="background:var(--s1)"></i>Paid members</span><span><i style="background:var(--s2)"></i>Non-members</span></div></div>
+        <div class="chart" id="c-events"></div>
+        <p class="tiny">Kickoff on Org Fair day brought 31 people. The question the season answers is how many of them are still here in March.</p>
+      </div>
+      <div class="card">
+        <div class="row between"><h2 class="h-md">Ask this week</h2><span class="chip navy" id="ask-count"></span></div>
+        <p class="tiny">Non-members on their third visit. Sample students.</p>
+        <div id="ask-list"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2 class="h-md">From first visit to paid member</h2>
+        <div class="hbs" id="c-funnel"></div>
+      </div>
+      <div class="card">
+        <h2 class="h-md">Who comes, by class year</h2>
+        <div class="hbs" id="c-years"></div>
+        <p class="tiny">Any group under five would be hidden in a real report.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="h-md">Every event</h2>
+      <div class="tablewrap"><table id="ev-table"></table></div>
+      <p class="tiny">Guests are non-members. New means a first visit ever. Returned is the share who attended anything else within 14 days, shown once those 14 days have passed.</p>
+    </div>
+    <p class="tiny">Partners would only ever see totals from this page. Raw records stay with the President, the Vice President and the VP of Membership.</p>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Student sections">
+  <div class="tabs-in">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#events" data-v="events">Events</a>
+    <a href="#check-in" data-v="check-in" class="cta">Check in</a>
+    <a href="#network" data-v="network">Network</a>
+  </div>
+</nav>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  /* ---------- sample data (all invented) ---------- */
+  var past = [
+    { d: 'Jan 12', day: 'Tue', t: 'Python refresher', m: 8, n: 3, f: 3, r: 4.1, ret: 55 },
+    { d: 'Jan 14', day: 'Thu', t: 'Speaker: tech consulting 101', m: 7, n: 2, f: 1, r: 4.0, ret: 56 },
+    { d: 'Jan 19', day: 'Tue', t: 'From Excel to SQL', m: 8, n: 4, f: 3, r: 4.2, ret: 58 },
+    { d: 'Jan 21', day: 'Thu', t: 'Speaker: a day in analytics', m: 7, n: 3, f: 2, r: 4.3, ret: 60 },
+    { d: 'Jan 26', day: 'Tue', t: 'Season kickoff (Org Fair day)', m: 12, n: 19, f: 17, r: 4.5, ret: 61 },
+    { d: 'Jan 28', day: 'Thu', t: 'Speaker: SQL on the job', m: 12, n: 12, f: 4, r: 4.4, ret: null },
+    { d: 'Feb 2', day: 'Tue', t: 'SQL for business questions, part 1', m: 13, n: 13, f: 3, r: 4.4, ret: null },
+    { d: 'Feb 4', day: 'Thu', t: 'LinkedIn in 45 minutes', m: 13, n: 10, f: 2, r: 4.6, ret: null },
+    { d: 'Feb 9', day: 'Tue', t: 'SQL for business questions, part 2', m: 12, n: 9, f: 1, r: 4.5, ret: null, live: true }
+  ];
+  var S = { unique: 52, repeat3: 21, twice: 33, paidStart: 20, paidNew: 6, nonMemberUnique: 36, rSum: 4.5 * 12, rN: 12,
+    years: { Freshman: 19, Sophomore: 17, Junior: 11, Senior: 5 }, changed: {} };
+  var asks = [
+    { who: 'Dana K.', info: 'Sophomore · Business Analytics · Squad 2' },
+    { who: 'Luis M.', info: 'Freshman · Information Systems · Squad 4' },
+    { who: 'Priya S.', info: 'Freshman · Business Analytics · Squad 1' },
+    { who: 'Marcus T.', info: 'Junior · Finance · Squad 5' },
+    { who: 'Elena V.', info: 'Sophomore · Information Systems · Squad 3' }
+  ];
+  var events = [
+    { mo: 'Feb', dd: 9, day: 'Tue', title: 'SQL for business questions, part 2', type: 'Workshop', level: 'Beginner', sprint: 'Sprint 1 · Find it', desc: 'Write the three queries that answer the season question. Bring a laptop.', today: true },
+    { mo: 'Feb', dd: 11, day: 'Thu', title: 'How an analyst uses SQL at work', type: 'Speaker', level: 'All levels', sprint: 'Sprint 1 · Find it', desc: 'A working data analyst walks through the same kind of queries. Members stay for a 15-minute huddle.' },
+    { mo: 'Feb', dd: 16, day: 'Tue', title: 'Charts that answer a question', type: 'Workshop', level: 'Beginner', sprint: 'Sprint 1 · Find it', desc: 'Turn last week\'s query results into one clear chart. This is piece three of the season project.' },
+    { mo: 'Feb', dd: 18, day: 'Thu', title: 'Tech consulting, explained by a consultant', type: 'Speaker', level: 'All levels', sprint: 'Sprint 1 · Find it', desc: 'What the job is on a normal week, and what first-year analysts get wrong.' },
+    { mo: 'Feb', dd: 23, day: 'Tue', title: 'Review Night: resumes', type: 'Career', level: 'All levels', sprint: 'Sprint 2 · Build it', desc: 'A short workshop for everyone, then one-to-one resume reviews for members.' },
+    { mo: 'Feb', dd: 25, day: 'Thu', title: 'From intern to analyst', type: 'Speaker', level: 'All levels', sprint: 'Sprint 2 · Build it', desc: 'A recent graduate on the first year at work.' },
+    { brk: 'Spring break · March 1 to 7 · no events' },
+    { mo: 'Mar', dd: 9, day: 'Tue', title: 'Python for the season project', type: 'Workshop', level: 'Intermediate', sprint: 'Sprint 2 · Build it', desc: 'Load the season dataset and automate the queries from Sprint 1.' },
+    { mo: 'Mar', dd: 11, day: 'Thu', title: 'Challenge debrief night', type: 'Special', level: 'All levels', sprint: 'Sprint 2 · Build it', desc: 'Challenge teams show what they built and turn it into a portfolio piece. New faces get a squad.' },
+    { mo: 'Apr', dd: 8, day: 'Thu', title: 'Demo Night', type: 'Special', level: 'All levels', sprint: 'Season finale', desc: 'Every squad presents for three minutes. Practitioners give feedback. No ranking, no prizes.' }
+  ];
+  var alumni = [
+    { co: 'Sample Consulting Co.', tag: 'SC', who: 'Sample alum A', role: 'Technology analyst · Class of 2023', area: 'Consulting', offer: 'Open to resume reviews' },
+    { co: 'Sample Consulting Co.', tag: 'SC', who: 'Sample alum B', role: 'Senior consultant · Class of 2020', area: 'Consulting', offer: 'Demo Night reviewer' },
+    { co: 'Example Regional Bank', tag: 'EB', who: 'Sample alum C', role: 'Data analyst · Class of 2022', area: 'Analytics', offer: 'One coffee chat a month' },
+    { co: 'Demo Health Analytics', tag: 'DH', who: 'Sample alum D', role: 'BI developer · Class of 2021', area: 'Analytics', offer: 'Open to portfolio feedback' },
+    { co: 'Placeholder Security Inc.', tag: 'PS', who: 'Sample alum E', role: 'Security analyst · Class of 2024', area: 'Cybersecurity', offer: 'Not taking requests now' }
+  ];
+
+  /* ---------- routing ---------- */
+  var views = ['home', 'events', 'check-in', 'network', 'eboard'];
+  function current() { var h = location.hash.replace('#', ''); return views.indexOf(h) > -1 ? h : 'home'; }
+  function route() {
+    var v = current(), eb = v === 'eboard';
+    views.forEach(function (n) { $('#v-' + n).hidden = n !== v; });
+    $('#main').classList.toggle('wide', eb);
+    $('#tabs').hidden = eb;
+    $('#seg-student').setAttribute('aria-pressed', String(!eb));
+    $('#seg-eboard').setAttribute('aria-pressed', String(eb));
+    document.querySelectorAll('#tabs a').forEach(function (a) { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (eb) renderBoard();
+    window.scrollTo(0, 0);
+  }
+  $('#seg-student').addEventListener('click', function () { location.hash = 'home'; });
+  $('#seg-eboard').addEventListener('click', function () { location.hash = 'eboard'; });
+  window.addEventListener('hashchange', route);
+
+  var toastT;
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2600); }
+
+  /* ---------- events ---------- */
+  var evFilter = 'All';
+  function renderEvents() {
+    var kinds = ['All', 'Workshop', 'Speaker', 'Career', 'Special'];
+    $('#ev-filters').innerHTML = kinds.map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === evFilter) + '">' + (k === 'All' ? 'All' : k + 's') + '</button>'; }).join('').replace('Careers', 'Career').replace('Specials', 'Special nights');
+    $('#ev-list').innerHTML = events.filter(function (e) { return e.brk ? evFilter === 'All' : (evFilter === 'All' || e.type === evFilter); }).map(function (e, i) {
+      if (e.brk) return '<p class="divider">' + esc(e.brk) + '</p>';
+      return '<div class="card ev' + (e.today ? ' today accent' : '') + '"><div class="date"><span>' + e.day + '</span><b>' + e.dd + '</b><span>' + e.mo + '</span></div><div class="body">' +
+        '<h3>' + esc(e.title) + '</h3><div class="chips"><span class="chip navy">' + e.type + '</span><span class="chip">' + e.level + '</span><span class="chip gold">' + esc(e.sprint) + '</span></div>' +
+        '<p class="muted">' + esc(e.desc) + '</p><div class="row">' + (e.today ? '<a class="btn gold small" href="#check-in" style="text-decoration:none">Check in</a>' : '<button type="button" class="btn ghost small" data-rem="' + esc(e.title) + '">Remind me</button>') + '<span class="tiny">Room to be announced</span></div></div></div>';
+    }).join('');
+  }
+  $('#ev-filters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; evFilter = b.dataset.k; renderEvents(); });
+  $('#ev-list').addEventListener('click', function (e) { var b = e.target.closest('button[data-rem]'); if (!b) return; b.textContent = 'Reminder set'; b.disabled = true; toast('Reminder set (demo only)'); });
+
+  /* ---------- network ---------- */
+  var nwFilter = 'All';
+  function renderNetwork() {
+    var areas = ['All', 'Consulting', 'Analytics', 'Cybersecurity'];
+    $('#nw-filters').innerHTML = areas.map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === nwFilter) + '">' + k + '</button>'; }).join('');
+    $('#nw-list').innerHTML = alumni.filter(function (a) { return nwFilter === 'All' || a.area === nwFilter; }).map(function (a) {
+      var off = a.offer.indexOf('Not') === 0;
+      return '<div class="card alum"><div class="logo">' + a.tag + '</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div><h3 class="h-md">' + esc(a.who) + '</h3><p class="muted">' + esc(a.role) + '</p><p class="tiny">' + esc(a.co) + '</p></div>' +
+        '<div class="chips"><span class="chip">' + a.area + '</span><span class="chip ' + (off ? '' : 'good') + '">' + esc(a.offer) + '</span></div>' +
+        '<div class="row"><button type="button" class="btn ghost small" data-req ' + (off ? 'disabled' : '') + '>Request an intro</button><span class="tiny">Members first, while capacity lasts</span></div></div></div>';
+    }).join('');
+  }
+  $('#nw-filters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; nwFilter = b.dataset.k; renderNetwork(); });
+  $('#nw-list').addEventListener('click', function (e) { var b = e.target.closest('button[data-req]'); if (!b || b.disabled) return; b.textContent = 'Request noted'; b.disabled = true; toast('Request noted (demo only)'); });
+
+  /* ---------- check-in ---------- */
+  var ci = { step: 'scan', kind: 'new', rating: 0, useful: '', next: '' };
+  function qrSvg() {
+    var n = 21, cell = 7, out = '', seed = 7;
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    function finder(x, y) { return '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + 7 * cell + '" height="' + 7 * cell + '" fill="#081E3F"/><rect x="' + (x + 1) * cell + '" y="' + (y + 1) * cell + '" width="' + 5 * cell + '" height="' + 5 * cell + '" fill="#fff"/><rect x="' + (x + 2) * cell + '" y="' + (y + 2) * cell + '" width="' + 3 * cell + '" height="' + 3 * cell + '" fill="#081E3F"/>'; }
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      var inF = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+      if (!inF && rnd() > 0.52) out += '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + cell + '" height="' + cell + '" fill="#081E3F"/>';
+    }
+    return '<svg viewBox="0 0 147 147" width="100%" height="100%" role="img" aria-label="Sample code, not scannable">' + out + finder(0, 0) + finder(14, 0) + finder(0, 14) + '</svg>';
+  }
+  function renderCheckin() {
+    var b = $('#ci-body');
+    if (ci.step === 'scan') {
+      b.innerHTML = '<div class="card"><p class="muted">At the door, students point their camera at one code. It opens this page.</p><div class="qr">' + qrSvg() + '</div><p class="tiny" style="text-align:center">Sample code, not scannable</p>' +
+        '<div class="row"><button type="button" class="btn gold" id="ci-new">I am new here</button><button type="button" class="btn ghost" id="ci-back">I have been before</button></div></div>';
+    } else if (ci.step === 'form') {
+      if (ci.kind === 'new') {
+        b.innerHTML = '<form class="card" id="ci-form"><h2 class="h-lg">First time? Four fields.</h2>' +
+          '<div class="field"><label for="f-name">Name</label><input id="f-name" value="Jordan Sample" autocomplete="off"></div>' +
+          '<div class="field"><label for="f-mail">FIU email</label><input id="f-mail" value="jordan.sample@fiu.example" autocomplete="off"></div>' +
+          '<div class="field"><label for="f-major">Major</label><select id="f-major"><option>Business Analytics</option><option>Information Systems</option><option>Other business major</option><option>Other</option></select></div>' +
+          '<div class="field"><label for="f-year">Year</label><select id="f-year"><option>Freshman</option><option>Sophomore</option><option>Junior</option><option>Senior</option></select></div>' +
+          '<p class="consent">AIS keeps your name, FIU email, major and year to count attendance and see what works. Only three officers can see individual records. Anyone outside AIS only sees totals.</p>' +
+          '<button class="btn" type="submit">Check in</button></form>';
+      } else {
+        b.innerHTML = '<form class="card" id="ci-form"><h2 class="h-lg">Welcome back.</h2><div class="field"><label for="f-mail">FIU email</label><input id="f-mail" value="alex.sample@fiu.example" autocomplete="off"></div><p class="tiny">We already have the rest.</p><button class="btn" type="submit">Check in</button></form>';
+      }
+    } else {
+      var isNew = ci.kind === 'new';
+      b.innerHTML = '<div class="success"><p class="eyebrow" style="color:var(--good)">Checked in</p><h2 class="h-lg">' + (isNew ? 'You are in. Welcome to AIS.' : 'You are in. Visit 7.') + '</h2><p>' + (isNew ? 'Sit with <b>Squad 4</b>, front left. Your squad lead is wearing a gold lanyard.' : 'Squad 3 is at the back table. Membership verified.') + '</p></div>' +
+        '<div class="card accent"><h2 class="h-md">Then what?</h2><div class="steps3"><div class="step3"><b>Do</b><span>Run the three practice queries (10 minutes)</span></div><div class="step3"><b>Come</b><span>Thursday, Feb 11: an analyst shows the same SQL at work</span></div><div class="step3"><b>Bring</b><span>Your squad, or one friend from class</span></div></div></div>' +
+        '<div class="card" id="pulse"><h2 class="h-md">Three quick questions</h2><p class="tiny">Shown at the end of the session</p>' +
+        '<div class="field"><label id="q1">How was tonight?</label><div class="stars" role="group" aria-labelledby="q1">' + [1, 2, 3, 4, 5].map(function (i) { return '<button type="button" data-star="' + i + '" aria-pressed="' + (ci.rating === i) + '">' + i + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label id="q2">Did you learn something useful?</label><div class="row opt" role="group" aria-labelledby="q2">' + ['Yes', 'Somewhat', 'No'].map(function (o) { return '<button type="button" data-useful="' + o + '" aria-pressed="' + (ci.useful === o) + '">' + o + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label id="q3">What should we cover next?</label><div class="row opt" role="group" aria-labelledby="q3">' + ['Power BI', 'Python', 'Interviews', 'AI tools'].map(function (o) { return '<button type="button" data-next="' + o + '" aria-pressed="' + (ci.next === o) + '">' + o + '</button>'; }).join('') + '</div></div>' +
+        '<div class="row"><button type="button" class="btn" id="pulse-send" ' + (ci.rating ? '' : 'disabled') + '>Send</button><button type="button" class="btn ghost" id="ci-again">Check in another student</button></div></div>';
+    }
+  }
+  $('#ci-body').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'ci-new') { ci.kind = 'new'; ci.step = 'form'; renderCheckin(); }
+    else if (t.id === 'ci-back') { ci.kind = 'back'; ci.step = 'form'; renderCheckin(); }
+    else if (t.dataset.star) { ci.rating = Number(t.dataset.star); renderCheckin(); }
+    else if (t.dataset.useful) { ci.useful = t.dataset.useful; renderCheckin(); }
+    else if (t.dataset.next) { ci.next = t.dataset.next; renderCheckin(); }
+    else if (t.id === 'pulse-send') { S.rSum += ci.rating; S.rN += 1; S.changed.sat = true; $('#pulse').innerHTML = '<h2 class="h-md">Thanks.</h2><p class="muted">The E-board sees tonight\'s ratings before they plan next week.</p><div class="row"><button type="button" class="btn ghost" id="ci-again">Check in another student</button><a class="btn gold" href="#eboard" style="text-decoration:none">See the scoreboard</a></div>'; toast('Rating added to the scoreboard'); }
+    else if (t.id === 'ci-again') { ci = { step: 'scan', kind: 'new', rating: 0, useful: '', next: '' }; renderCheckin(); }
+  });
+  $('#ci-body').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var live = past[past.length - 1];
+    if (ci.kind === 'new') {
+      var y = $('#f-year').value; live.n += 1; live.f += 1; S.unique += 1; S.nonMemberUnique += 1; S.years[y] += 1; S.changed.unique = true;
+    } else { live.m += 1; $('#home-visits').textContent = '7 visits'; }
+    S.changed.live = true;
+    ci.step = 'done'; renderCheckin(); toast('Checked in. Scoreboard updated.'); window.scrollTo(0, 0);
+  });
+
+  /* ---------- scoreboard ---------- */
+  function pct(a, b) { return Math.round(a / b * 100) + '%'; }
+  function renderBoard() {
+    var live = past[past.length - 1], total = past.reduce(function (s, e) { return s + e.m + e.n; }, 0);
+    $('#live').innerHTML = '<span class="dot" aria-hidden="true"></span><span><b>' + (live.m + live.n) + '</b>checked in tonight</span><span><b>' + live.f + '</b>first-timer' + (live.f === 1 ? '' : 's') + '</span><span><b>' + total + '</b>check-ins this season</span>';
+    var paid = S.paidStart + S.paidNew, sat = (S.rSum / S.rN).toFixed(1);
+    var tiles = [
+      { k: 'unique', num: S.unique, lab: 'Unique attendees', sub: 'Different people this season' },
+      { k: 'repeat', num: pct(S.repeat3, S.unique), lab: 'Came 3 times or more', sub: S.repeat3 + ' of ' + S.unique + ' people' },
+      { k: 'paid', num: paid, lab: 'Paid members', sub: '+' + S.paidNew + ' this term, verified against the member list' },
+      { k: 'conv', num: pct(S.paidNew, S.nonMemberUnique), lab: 'Guests who joined', sub: S.paidNew + ' of ' + S.nonMemberUnique + ' non-members' },
+      { k: 'sat', num: sat, lab: 'Tonight, out of 5', sub: S.rN + ' ratings so far' }
+    ];
+    $('#tiles').innerHTML = tiles.map(function (t) { var fl = (t.k === 'unique' && S.changed.unique) || (t.k === 'sat' && S.changed.sat) || ((t.k === 'repeat' || t.k === 'conv') && S.changed.unique); return '<div class="tile' + (fl ? ' flash' : '') + '"><span class="num">' + t.num + '</span><span class="lab">' + t.lab + '</span><span class="sub">' + t.sub + '</span></div>'; }).join('');
+    drawEvents();
+    var open = asks.filter(function (a) { return !a.done; }).length;
+    $('#ask-count').textContent = open + ' to ask';
+    $('#ask-list').innerHTML = asks.map(function (a, i) { return '<div class="ask"><div><div class="who">' + a.who + '</div><div class="tiny">' + a.info + '</div></div><button type="button" class="btn small ' + (a.done ? 'ghost' : 'gold') + '" data-ask="' + i + '">' + (a.done ? 'Asked' : 'Mark asked') + '</button></div>'; }).join('');
+    hbars('#c-funnel', [['Came once', S.unique], ['Came twice', S.twice], ['3 times or more', S.repeat3], ['Joined and paid', S.paidNew]], S.unique);
+    var ys = Object.keys(S.years).map(function (k) { return [k, S.years[k]]; });
+    hbars('#c-years', ys, Math.max.apply(null, ys.map(function (y) { return y[1]; })));
+    $('#ev-table').innerHTML = '<thead><tr><th>Event</th><th>Date</th><th class="n">Check-ins</th><th class="n">Members</th><th class="n">Guests</th><th class="n">New</th><th class="n">Rating</th><th class="n">Returned</th></tr></thead><tbody>' +
+      past.slice().reverse().map(function (e) { var r = e.live ? (S.rSum / S.rN).toFixed(1) : e.r.toFixed(1); return '<tr><td>' + esc(e.t) + (e.live ? ' <span class="chip good">tonight</span>' : '') + '</td><td>' + e.day + ', ' + e.d + '</td><td class="n">' + (e.m + e.n) + '</td><td class="n">' + e.m + '</td><td class="n">' + e.n + '</td><td class="n">' + e.f + '</td><td class="n">' + r + '</td><td class="n">' + (e.ret === null ? 'pending' : e.ret + '%') + '</td></tr>'; }).join('') + '</tbody>';
+  }
+  $('#ask-list').addEventListener('click', function (e) { var b = e.target.closest('button[data-ask]'); if (!b) return; var a = asks[Number(b.dataset.ask)]; a.done = !a.done; renderBoard(); });
+
+  function hbars(sel, rows, max) {
+    $(sel).innerHTML = rows.map(function (r) { return '<div class="hb"><span>' + r[0] + '</span><div class="track"><div class="fill" style="width:' + (r[1] / max * 100).toFixed(1) + '%"></div></div><span class="val">' + r[1] + '</span></div>'; }).join('');
+  }
+
+  function drawEvents() {
+    var box = $('#c-events'), W = Math.max(280, box.clientWidth), H = 230, L = 30, R = 8, T = 18, B = 40;
+    var maxV = 40, plotW = W - L - R, plotH = H - T - B, band = plotW / past.length, bw = Math.min(24, band * 0.6);
+    var y = function (v) { return T + plotH - v / maxV * plotH; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="Check-ins by event, split into paid members and non-members. The table below holds every value.">';
+    [0, 10, 20, 30, 40].forEach(function (t) { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="#E6E3DA" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="#6F7B90">' + t + '</text>'; });
+    var peak = 0; past.forEach(function (e, i) { if (e.m + e.n > past[peak].m + past[peak].n) peak = i; });
+    past.forEach(function (e, i) {
+      var x = L + band * i + (band - bw) / 2, hm = e.m / maxV * plotH, hn = e.n / maxV * plotH, yb = y(0), tot = e.m + e.n;
+      s += '<rect x="' + x + '" y="' + (yb - hm) + '" width="' + bw + '" height="' + hm + '" fill="#2F6BC4"/>';
+      var topY = yb - hm - 2 - hn;
+      s += '<path d="M' + x + ' ' + (yb - hm - 2) + 'V' + (topY + 4) + 'a4 4 0 0 1 4 -4h' + (bw - 8) + 'a4 4 0 0 1 4 4V' + (yb - hm - 2) + 'z" fill="#B07A12"/>';
+      if (i === peak || e.live) s += '<text x="' + (x + bw / 2) + '" y="' + (topY - 6) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#0E1B33">' + tot + '</text>';
+      var showLab = W > 520 || i % 2 === 0;
+      if (showLab) s += '<text x="' + (x + bw / 2) + '" y="' + (H - B + 16) + '" text-anchor="middle" font-size="11" fill="#4A5872">' + e.d + '</text><text x="' + (x + bw / 2) + '" y="' + (H - B + 30) + '" text-anchor="middle" font-size="10" fill="#6F7B90">' + e.day + '</text>';
+      s += '<rect class="hit" data-i="' + i + '" x="' + (L + band * i) + '" y="' + T + '" width="' + band + '" height="' + (plotH + B) + '" fill="transparent" tabindex="0" aria-label="' + esc(e.day + ', ' + e.d + ': ' + tot + ' check-ins, ' + e.m + ' members, ' + e.n + ' non-members') + '"/>';
+    });
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#B9B4A6" stroke-width="1"/></svg><div class="tip" hidden></div>';
+    box.innerHTML = s;
+    var tip = $('.tip', box);
+    function show(el) {
+      var e = past[Number(el.dataset.i)], bx = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      tip.innerHTML = '<b>' + esc(e.t) + '</b><br>' + e.day + ', ' + e.d + '<br>' + (e.m + e.n) + ' check-ins: ' + e.m + ' members, ' + e.n + ' non-members<br>' + e.f + ' first-timer' + (e.f === 1 ? '' : 's');
+      tip.hidden = false;
+      var left = r.left - bx.left + r.width / 2 - tip.offsetWidth / 2;
+      tip.style.left = Math.max(0, Math.min(left, bx.width - tip.offsetWidth)) + 'px'; tip.style.top = '0px';
+    }
+    box.querySelectorAll('.hit').forEach(function (h) {
+      h.addEventListener('pointerenter', function () { show(h); });
+      h.addEventListener('focus', function () { show(h); });
+      h.addEventListener('click', function () { show(h); });
+      h.addEventListener('pointerleave', function () { tip.hidden = true; });
+      h.addEventListener('blur', function () { tip.hidden = true; });
+    });
+  }
+  var rT; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { if (current() === 'eboard') drawEvents(); }, 150); });
+
+  renderEvents(); renderNetwork(); renderCheckin(); route();
+})();
+</script>
+</body>
+</html>
